@@ -45,3 +45,29 @@ Our message format is very simply. A message contains threw pieces of informatio
       msgINQUIRE
       msgRELEASE
       msgYIELD
+
+### Threading model
+
+As mentioned earlier each _node_ is running in it's own process. Internally it opens a TCP port and registers itself with the _orchestrator_. After that it listens for new incoming connections on the opened port and handles it in a new thread. This allows the node receive new messages while a message is being handled.
+
+    func (n *Node) StartNode(port int) {
+        listener, err := net.Listen("tcp", n.Address)
+        if err != nil {
+            log.Fatalf("could not establish listener: %v", err)
+        }
+        log.Printf("[%v] Started listening\n", n.Address)
+        defer listener.Close()
+
+        // register with orchastrator
+        n.Register()
+
+        for {
+            conn, err := listener.Accept()
+            if err != nil {
+                log.Fatalln(err)
+                continue
+            }
+            // handle connection in new thread cause go is cool like that
+            go n.nodeHandler(conn)
+        }
+    }
