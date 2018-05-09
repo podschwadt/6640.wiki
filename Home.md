@@ -1,6 +1,8 @@
 # Maekawa on a Budget
 by Jacob Hochstetler, Sampson Akwafuo and Robert Podschwadt
 
+***
+
 
 ## Background
 
@@ -19,9 +21,27 @@ On of our main concerns was the entering and leaving of nodes. To handle this we
 
 The actual _nodes_ are processes trying to achieve distributed mutual exclusion. When a _node_ comes online it connects to the _orchestrator_. The _orchestrator_ builds new quorum sets for every _node_ and distributes the sets. This enables nodes to join the group without needing to know any of the other _nodes_ involved other than the _orchestrator_.
 
-
-
-Each _node_ and the _orchestrator_ run in their process. 
+Each _node_ and the _orchestrator_ run in their process. Communication is realized using TCP/IP. The messages transmitted are being wire encoded and decoded by the GO binary en/decoder [gop](https://golang.org/pkg/encoding/gob/)
 
 ### Program flow
-Once the _orchestrator_ is started and awaits connection from _nodes_.
+Once the _orchestrator_ is started and awaits connection from _nodes_. When a _node_ is started it automatically connects to the _orchestrator_ and a new distribution of quorum sets is triggered. Each _node_ has the option to deregister  with the _orchestrator_  or attempt mutual exclusion. If mutual exclusion is attempted all _nodes_ in this _node's_ quorum set will run Maekawa's algorithm. 
+
+### Message Format
+
+Our message format is very simply. A message contains threw pieces of information:
+* The sending _node_
+* What type of message is being sent
+* And the timestamp of the message (according to Lesslie)
+
+      // Messages used for communication with the orchestrator 
+      msgRegister
+      msgDeregister
+      msgMembershipUpdate
+ 
+      // Maekawa inter-node communication messages
+      msgREQUEST
+      msgGRANT
+      msgFAILED
+      msgINQUIRE
+      msgRELEASE
+      msgYIELD
